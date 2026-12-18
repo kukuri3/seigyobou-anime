@@ -49,7 +49,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
 .bar i{display:block;height:14px;border-radius:7px;background:var(--line);overflow:hidden}
 .bar b{display:block;height:100%;border-radius:7px}
 .cap{font-size:17px;margin:8px 0 0;min-height:3.2em}
-.key{font-size:14px;color:var(--sub);margin:4px 0 0}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;padding:0;list-style:none;font-size:16px;font-weight:700}
+.key li{display:flex;align-items:center;gap:6px}
+.key i{display:inline-block;width:22px;height:22px;border-radius:4px;border:1.5px solid #555}
 </style>
 <h1>制御棒はどう動くか</h1>
 <p class="lead">PWR（加圧水型）とBWR（沸騰水型）で、停止中の初期状態から緊急停止までの制御棒の動きを比べます。場面を選んで再生してください。1つの場面が終わると止まります。</p>
@@ -71,7 +73,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
     <svg id="svgP" viewBox="0 0 400 330" role="img" aria-label="PWRの炉心と制御棒の模式図"></svg>
     <div class="bars" id="barsP"></div>
     <p class="cap" id="capP"></p>
-    <p class="key">■ 灰：停止用　■ 青緑（点模様）：制御用</p>
+    <ul class="key"><li><i style="background:#e9d9b4;border-color:#c8b68a"></i>燃料</li><li><i style="background:#dcecf7;border-color:#7a8a99"></i>水（冷却材・減速材）</li><li><i style="background:#5a5a5a"></i>制御棒（停止用）</li><li><i style="background:radial-gradient(circle,#0d3b4b 30%,transparent 32%) 0 0/6px 6px,#1f6f8b"></i>制御棒（制御用）</li></ul>
   </section>
   <section class="pan">
     <h2>BWR <span>沸騰水型・下から挿入</span></h2>
@@ -79,7 +81,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-o
     <svg id="svgB" viewBox="0 0 400 330" role="img" aria-label="BWRの炉心と制御棒の模式図"></svg>
     <div class="bars" id="barsB"></div>
     <p class="cap" id="capB"></p>
-    <p class="key">■ 紺：A群　■ 茶（斜線）：B群（市松配置で交互に使う）　○ 蒸気の泡</p>
+    <ul class="key"><li><i style="background:#e9d9b4;border-color:#c8b68a"></i>燃料</li><li><i style="background:#dcecf7;border-color:#7a8a99"></i>水（冷却材・減速材）</li><li><i style="background:#2b4a8b"></i>制御棒 A群</li><li><i style="background:repeating-linear-gradient(45deg,#b35c1e 0 4px,#5a2a08 4px 6px)"></i>制御棒 B群</li><li><i style="background:#fff;border-color:#5b8fb9;border-radius:50%"></i>蒸気の泡</li></ul>
+    <p class="cap" style="font-size:15px;color:var(--sub);min-height:0">A群とB群は市松模様に配置され、交互に使い分けます。</p>
   </section>
 </div>
 
