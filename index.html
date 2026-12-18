@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>制御棒の動き PWRとBWR</title>
+<meta name="claude:search" content="加圧水型（PWR）と沸騰水型（BWR）原子炉の制御棒の動きを、起動から緊急停止まで6つの場面で比べるアニメーション教材。再生・一時停止、場面の選択、時間スライダー、速度切り替えで操作できる。炉心の模式図に出力・ほう素濃度・炉心流量のバーと説明文が付く。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;800&family=Noto+Sans+JP:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#111,#eef0f3);--sub:light-dark(#5c5c5c,#a9b0ba);--card:light-dark(#f4f6f8,#171b22);--line:light-dark(#d5d9de,#2c333d);--red:#e6261f;--blue:#0a5cff;--amber:#ffb400;--green:#00a05a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Figtree","Noto Sans JP",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:0 auto;padding:0 16px 40px}
+h1{font:800 clamp(28px,4.4vw,44px)/1.1 "Figtree","Noto Sans JP",sans-serif;margin:22px 0 6px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+<style>
+.lead{color:var(--sub);margin:0 0 14px;max-width:70ch}
+.steps{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.steps button{min-height:44px;padding:6px 14px;border-radius:22px;border:2px solid var(--line);background:var(--bg);font-weight:700}
+.steps button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ctrl{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border-radius:12px;position:sticky;top:0;z-index:5}
+.ctrl .play{width:48px;height:48px;border-radius:50%;border:0;background:var(--red);color:#fff;font-size:20px}
+.ctrl input[type=range]{flex:1 1 220px;height:44px;accent-color:var(--red)}
+.ctrl .spd{display:flex;gap:4px}
+.ctrl .spd button{min-width:52px;min-height:44px;border-radius:8px;border:2px solid var(--line);background:var(--bg)}
+.ctrl .spd button[aria-pressed=true]{border-color:var(--red);color:var(--red);font-weight:700}
+.ctrl .tm{font-variant-numeric:tabular-nums;color:var(--sub);min-width:5.5em}
+#phase{font:800 clamp(22px,3vw,30px)/1.2 "Figtree","Noto Sans JP",sans-serif;margin:18px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.pan{background:var(--card);border-radius:14px;padding:14px}
+.pan h2{font-size:20px;margin:0 0 6px}
+.pan h2 span{font-weight:400;color:var(--sub);font-size:16px}
+.pan svg{width:100%;height:auto;display:block}
+.bars{display:grid;gap:6px;margin:8px 0}
+.bar{display:grid;grid-template-columns:5.5em 1fr;align-items:center;gap:8px;font-size:15px}
+.bar i{display:block;height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.bar b{display:block;height:100%;border-radius:7px}
+.cap{font-size:17px;margin:8px 0 0;min-height:3.2em}
+.key{font-size:14px;color:var(--sub);margin:4px 0 0}
+</style>
+<h1>制御棒はどう動くか</h1>
+<p class="lead">PWR（加圧水型）とBWR（沸騰水型）で、起動から緊急停止までの制御棒の動きを比べます。場面を選ぶか、再生して見てください。</p>
+<ol class="steps" id="steps"></ol>
+<div class="ctrl">
+  <button class="play" id="play" aria-label="再生">▶</button>
+  <input type="range" id="slider" min="0" max="45" step="0.0833" value="0" aria-label="時間">
+  <span class="tm" id="tm">0.0 / 45 秒</span>
+  <div class="spd" id="spd"></div>
+</div>
+<div id="phase"></div>
+<div class="grid">
+  <section class="pan">
+    <h2>PWR <span>加圧水型・上から挿入</span></h2>
+    <svg id="svgP" viewBox="0 0 400 330" role="img" aria-label="PWRの炉心と制御棒の模式図"></svg>
+    <div class="bars" id="barsP"></div>
+    <p class="cap" id="capP"></p>
+    <p class="key">■ 灰：停止用　■ 青緑（点模様）：制御用</p>
+  </section>
+  <section class="pan">
+    <h2>BWR <span>沸騰水型・下から挿入</span></h2>
+    <svg id="svgB" viewBox="0 0 400 330" role="img" aria-label="BWRの炉心と制御棒の模式図"></svg>
+    <div class="bars" id="barsB"></div>
+    <p class="cap" id="capB"></p>
+    <p class="key">■ 紺：A群　■ 茶（斜線）：B群（市松配置で交互に使う）　○ 蒸気の泡</p>
+  </section>
+</div>
+
+<style>
+.pts{margin-top:28px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:16px}
+.pts div{border-top:4px solid var(--ink);padding-top:8px}
+.pts h3{margin:0 0 4px;font-size:18px}
+.pts p{margin:0}
+.note{font-size:14px;color:var(--sub);margin-top:24px;max-width:80ch}
+</style>
+<section class="pts">
+  <div><h3>PWR：運転中はほぼ全引き抜き</h3><p>燃料が燃えて減る反応度は、冷却水のほう素濃度を少しずつ下げて補う。制御棒は起動・微調整・停止に使う。</p></div>
+  <div><h3>BWR：一部を入れたまま運転</h3><p>日々の出力は再循環流量で調整。燃焼に合わせて制御棒を少しずつ抜き、約1か月ごとに出力を下げて組み合わせを替える。</p></div>
+  <div><h3>緊急停止はどちらも数秒</h3><p>PWRは上から重力で落下（約2秒）、BWRは下から水圧で押し込む。</p></div>
+</section>
+<p class="note">模式図です。制御棒の本数・位置、バーの高さ（相対値）、時間の長さは説明用で、実機の値ではありません。BWRの1ノッチは15 cm（全長を24段階）として描いています。</p>
+</main>
+
+<script>
+{
+const PH=[["起動",10],["運転①出力調整",6],["運転②燃焼に合わせた調整",9],["運転③サイクル末",6],["通常停止",8],["緊急停止",6]];
+const TITLES=["起動","通常運転 ① 日々の出力調整","通常運転 ② 燃焼に合わせた調整（燃焼補償、数週間〜1年）","通常運転 ③ サイクル末（燃料交換の前）","通常停止","緊急停止（スクラム）"];
+const CAP=[["停止用→制御用の順に制御棒を引き抜き、ほう素を薄めて臨界・出力上昇。","決められた順に1ノッチ（15 cm）ずつ引き抜き。発電機並列の後は再循環流量で出力上昇。"],
+["制御棒はほぼ全引き抜き。先端の出し入れで微調整。","一部の制御棒は挿入したまま。出力は再循環流量で調整。"],
+["燃焼に合わせてほう素を薄める。制御棒は動かさない。","約1か月ごとに出力を下げ、制御棒の組み合わせを替える（年5〜8回）。"],
+["ほう素濃度はほぼゼロ。制御棒は引き抜いたまま。","制御棒はほぼ全引き抜き。出力が自然に下がる（コーストダウン）。"],
+["制御棒を挿入し、ほう素を加える。","流量を下げてから、決められた順に制御棒を挿入。"],
+["上から重力で落下し、約2秒で全挿入。","下から水圧で押し込み、数秒で全挿入。"]];
+const START=[];let acc=0;for(const p of PH){START.push(acc);acc+=p[1];}
+const TOTAL=acc;
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const lin=(u,a,b)=>clamp((u-a)/(b-a),0,1);
+const ss=(u,a,b)=>{const x=lin(u,a,b);return x*x*(3-2*x);};
+const notch=x=>Math.round(x*24)/24;
+const seq=(u,a,b,s,e)=>s.map((v,i)=>{const n=s.length,t0=a+(b-a)*i/n,t1=a+(b-a)*(i+1)/n;return v+(e[i]-v)*lin(u,t0,t1);});
+const MID=[0.083,0,0.25,0,0.083,0,0.25,0], SP=[0,0.375,0,0.125,0,0.375,0,0.125];
+const setIdx=(arr,idx,vals)=>idx.forEach((k,i)=>arr[k]=vals[i]);
+
+function state(k,u){
+  const P={rod:[0,0,0,0,0],boron:0,power:0,timer:null},B={rod:Array(8).fill(0),flow:.35,power:0,timer:null,note:null};
+  if(k===0){
+    const S=1-lin(u,1,3.5),C=1-.94*lin(u,3.5,6.5);
+    P.rod=[S,C,S,C,S];P.boron=.9-.15*ss(u,3,8);P.power=ss(u,6.5,9.5);
+    const r=Array(8).fill(1);
+    setIdx(r,[0,2,4,6],seq(u,1,6,[1,1,1,1],[0,0,0,0]).map(notch));
+    setIdx(r,[1,3,5,7],seq(u,6,7.5,[1,1,1,1],[1,3,5,7].map(i=>SP[i])).map(notch));
+    B.rod=r;B.flow=.35+.65*ss(u,7.5,9.5);B.power=.3*ss(u,3.5,7.5)+.7*ss(u,7.5,9.5);
+    if(u>7.5)B.note="発電機並列 → 流量を増やす";
+  }else if(k===1){
+    const C=.06+.035*Math.sin(2*Math.PI*u/3);
+    P.rod=[0,C,0,C,0];P.boron=.75-.05*u/6;P.power=1;
+    B.rod=SP.slice();B.flow=.92+.08*Math.cos(2*Math.PI*u/3);B.power=.3+.7*(B.flow-.35)/.65;
+  }else if(k===2){
+    P.rod=[0,.06,0,.06,0];P.boron=.7-.4*lin(u,.5,8.5);P.power=1;
+    const r=SP.slice(),bi=[1,5,3,7],ai=[2,6,0,4];
+    setIdx(r,bi,seq(u,2.5,4.3,bi.map(i=>SP[i]),[0,0,0,0]).map(notch));
+    setIdx(r,ai,seq(u,4.3,6,[0,0,0,0],ai.map(i=>MID[i])).map(notch));
+    B.rod=r;B.flow=1-.3*ss(u,1,2.5)+.3*ss(u,6,8.5);B.power=.3+.7*(B.flow-.35)/.65;
+    if(u>=1&&u<2.5)B.note="① 流量を下げて出力を下げる";else if(u>=2.5&&u<6)B.note="② B群を抜き、A群を入れる";else if(u>=6)B.note="③ 出力をゆっくり戻す";
+  }else if(k===3){
+    P.rod=[0,.06,0,.06,0];P.boron=.3-.27*lin(u,0,3);P.power=1;
+    const r=MID.slice(),ai=[2,6,0,4];
+    setIdx(r,ai,seq(u,.5,3,ai.map(i=>MID[i]),[0,0,0,0]).map(notch));
+    B.rod=r;B.flow=1;B.power=1-.15*lin(u,3,6);
+    if(u>=3)B.note="流量は最大のまま出力が下がる";
+  }else if(k===4){
+    const C=.06+.94*ss(u,1,4),S=ss(u,4,6);
+    P.rod=[S,C,S,C,S];P.boron=.03+.57*ss(u,1,7);P.power=1-.85*ss(u,1,4)-.15*ss(u,4,6);
+    B.flow=1-.65*ss(u,1,3.5);B.rod=seq(u,3.5,7,Array(8).fill(0),Array(8).fill(1)).map(notch);
+    B.power=.85-.5*ss(u,1,3.5)-.35*ss(u,3.5,7);
+  }else{
+    const s=Math.max(u-1.5,0),fP=Math.min((s/2)**2,1),fB=Math.min(s/2.5,1);
+    P.rod=[0,.06,0,.06,0].map(v=>v*(1-fP)+fP);P.boron=.5;
+    P.power=u<1.5?1:.06+.94*Math.exp(-s/.35);
+    B.rod=MID.map(v=>v*(1-fB)+fB);B.flow=1;B.power=u<1.5?1:.06+.94*Math.exp(-s/.45);
+    if(u>=1.5){P.timer=B.timer=Math.min(s,4);}
+  }
+  return [P,B];
+}
+
+// geometry
+const X0=40,CW=32,H=150;
+const rnd=(()=>{let s=7;return()=>(s=(s*16807)%2147483647)/2147483647;})();
+const BUB=Array.from({length:90},()=>[X0+6+rnd()*(CW*10-12),rnd()**0.7]);
+function frame(top){
+  const yt=top?160:30,yb=yt+H;let s=`<rect x="${X0-12}" y="${yt-8}" width="${CW*10+24}" height="${H+16}" rx="14" fill="#dcecf7" stroke="#7a8a99" stroke-width="2"/>`;
+  for(let j=0;j<10;j++)s+=`<rect x="${X0+j*CW+4}" y="${yt}" width="${CW-8}" height="${H}" fill="#e9d9b4" stroke="#c8b68a"/>`;
+  const dy=top?12:yb+16;
+  s+=`<rect x="${X0-12}" y="${dy}" width="${CW*10+24}" height="${H-12}" fill="#f1f1f1" stroke="#bbb"/>`;
+  s+=`<text x="${X0+CW*5}" y="${top?dy+22:dy+H-24}" text-anchor="middle" font-size="15" fill="#444">制御棒駆動装置（${top?"電磁式":"水圧式"}）</text>`;
+  s+=`<text x="14" y="${yt+H/2}" font-size="15" fill="currentColor" transform="rotate(-90 14 ${yt+H/2})" text-anchor="middle">炉心</text>`;
+  return [s,yt,yb];
+}
+function label(x,y,t,bg="#fff",bd="#333"){
+  const w=t.length*15+20;
+  return `<rect x="${x-w/2}" y="${y-16}" width="${w}" height="30" rx="6" fill="${bg}" stroke="${bd}"/><text x="${x}" y="${y+5}" text-anchor="middle" font-size="15" fill="#111">${t}</text>`;
+}
+function drawP(P){
+  let [s,yt]=frame(true);
+  P.rod.forEach((ins,i)=>{const x=X0+(2*i+1)*CW,tip=yt+ins*H,c=i%2?"url(#dots)":"#5a5a5a";
+    s+=`<rect x="${x-8}" y="${tip-H}" width="16" height="${H}" fill="${c}" stroke="${i%2?"#0d3b4b":"#5a5a5a"}"/>`;});
+  if(P.timer!==null){s+=`<path d="M378 40 V300" stroke="#333" stroke-width="4" marker-end="url(#ar)"/>`+label(200,62,`重力で落下 ${P.timer.toFixed(1)} 秒`);}
+  return `<defs><pattern id="dots" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#1f6f8b"/><circle cx="3" cy="3" r="1.3" fill="#0d3b4b"/></pattern><marker id="ar" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>`+s;
+}
+function drawB(B){
+  let [s,yt,yb]=frame(false);
+  const n=Math.round(B.power*70);
+  for(let i=0;i<n;i++)s+=`<circle cx="${BUB[i][0]}" cy="${yb-BUB[i][1]*H*0.95}" r="3.2" fill="#fff" stroke="#5b8fb9"/>`;
+  B.rod.forEach((ins,i)=>{const x=X0+20+i*CW*1.25,tip=yb-ins*H,a=i%2===0;
+    s+=`<rect x="${x-6}" y="${tip}" width="12" height="${H}" fill="${a?"#2b4a8b":"url(#hat)"}" stroke="#111"/>`;});
+  if(B.note)s+=label(200,262,B.note,"#fff6d6","#b8962e");
+  if(B.timer!==null){s+=`<path d="M378 300 V40" stroke="#333" stroke-width="4" marker-end="url(#ar2)"/>`+label(200,262,`水圧で押し込み ${B.timer.toFixed(1)} 秒`);}
+  return `<defs><pattern id="hat" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" fill="#b35c1e"/><rect width="2" height="6" fill="#5a2a08"/></pattern><marker id="ar2" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0L10 5L0 10z" fill="#333"/></marker></defs>`+s;
+}
+const bars=(rows)=>rows.map(([n,v,c])=>`<div class="bar"><span>${n}</span><i><b style="width:${(clamp(v,0,1)*100).toFixed(1)}%;background:${c}"></b></i></div>`).join("");
+
+const $=id=>document.getElementById(id);
+let t=0,playing=false,speed=1,last=null;
+$("steps").innerHTML=PH.map((p,i)=>`<li><button data-k="${i}" aria-pressed="false">${p[0]}</button></li>`).join("");
+$("spd").innerHTML=[0.5,1,2].map(v=>`<button data-v="${v}" aria-pressed="${v===1}">×${v}</button>`).join("");
+
+function render(){
+  let k=PH.length-1;for(let i=0;i<PH.length;i++)if(t<START[i]+PH[i][1]){k=i;break;}
+  const u=Math.min(t-START[k],PH[k][1]-1e-6),[P,B]=state(k,u);
+  $("phase").textContent=TITLES[k];
+  $("svgP").innerHTML=drawP(P);$("svgB").innerHTML=drawB(B);
+  $("barsP").innerHTML=bars([["出力",P.power,"#d98b2b"],["ほう素濃度",P.boron,"#7b5ea7"]]);
+  $("barsB").innerHTML=bars([["出力",B.power,"#d98b2b"],["炉心流量",B.flow,"#3a7dc4"]]);
+  $("capP").textContent=CAP[k][0];$("capB").textContent=CAP[k][1];
+  document.querySelectorAll("#steps button").forEach(b=>b.setAttribute("aria-pressed",String(+b.dataset.k===k)));
+  $("slider").value=t;$("tm").textContent=`${t.toFixed(1)} / ${TOTAL} 秒`;
+  $("play").textContent=playing?"❚❚":"▶";$("play").setAttribute("aria-label",playing?"一時停止":"再生");
+}
+function loop(ts){
+  if(!playing){last=null;return;}
+  if(last!==null){t+=(ts-last)/1000*speed;if(t>=TOTAL){t=TOTAL;playing=false;}}
+  last=ts;render();if(playing)requestAnimationFrame(loop);
+}
+function setPlay(p){playing=p;if(p){if(t>=TOTAL)t=0;last=null;requestAnimationFrame(loop);}render();}
+$("play").addEventListener("click",()=>setPlay(!playing));
+$("slider").addEventListener("input",e=>{t=+e.target.value;render();});
+$("steps").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;t=START[+b.dataset.k];render();if(!playing)setPlay(true);});
+$("spd").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;speed=+b.dataset.v;document.querySelectorAll("#spd button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));});
+addEventListener("keydown",e=>{if(e.target.tagName==="INPUT")return;if(e.code==="Space"){e.preventDefault();setPlay(!playing);}
+  if(e.key==="ArrowRight"||e.key==="ArrowLeft"){let k=0;for(let i=0;i<PH.length;i++)if(t>=START[i])k=i;k=clamp(k+(e.key==="ArrowRight"?1:-1),0,PH.length-1);t=START[k];render();}});
+function start(d){t=+(d&&d.t)||0;render();}
+window.claude?.hot?.snapshot?.(()=>({t}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
